@@ -13,12 +13,7 @@ import time
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src import config
 from src.rag_chain import answer_question
-from src.llm_provider import get_openrouter_llm
 from eval.judge import judge_test_case, judge_performance
-
-# Use OpenRouter's free-tier routing for eval; GitHub Models is
-# permanently rate-limited on the current token.
-EVAL_LLM = get_openrouter_llm("openrouter/free", temperature=0.0, max_tokens=512)
 
 TEST_CASES_PATH = os.path.join(os.path.dirname(__file__), "test_cases.json")
 RESULTS_PATH = os.path.join(os.path.dirname(__file__), "results.json")
@@ -32,16 +27,9 @@ DIMENSION_LABEL = {
 }
 
 
-def _normalize_question(q):
-    """Normalise a question value (str or list of str) to a single string."""
-    if isinstance(q, list):
-        return " ".join(q)
-    return q
-
-
 def run_single_turn(tc: dict) -> dict:
     """Run a non-context test case (question is a single string)."""
-    result = answer_question(_normalize_question(tc["question"]), llm=EVAL_LLM)
+    result = answer_question(tc["question"])
     return {
         "actual_answer": result["answer"],
         "retrieved_chunks": [
@@ -55,12 +43,12 @@ def run_single_turn(tc: dict) -> dict:
 def run_context_turn(tc: dict) -> dict:
     """Run a 2-turn context test case (question is a list of 2 strings)."""
     turn1_q, turn2_q = tc["question"][0], tc["question"][1]
-    turn1 = answer_question(turn1_q, llm=EVAL_LLM)
+    turn1 = answer_question(turn1_q)
     history = [
         {"role": "user", "content": turn1_q},
         {"role": "assistant", "content": turn1["answer"]},
     ]
-    turn2 = answer_question(turn2_q, history=history, llm=EVAL_LLM)
+    turn2 = answer_question(turn2_q, history=history)
     return {
         "actual_answer": f"[Turn 1] {turn1['answer']}\n\n[Turn 2] {turn2['answer']}",
         "retrieved_chunks": [
@@ -73,7 +61,7 @@ def run_context_turn(tc: dict) -> dict:
 
 def run_and_judge(test_cases: list[dict]) -> list[dict]:
     results = []
-    for i, tc in enumerate(test_cases):
+    for tc in test_cases:
         print(f"Running {tc['id']} ({tc['dimension']}) ...")
         try:
             if tc["dimension"] == "context":
@@ -89,9 +77,8 @@ def run_and_judge(test_cases: list[dict]) -> list[dict]:
         record = {**tc, **run_out}
 
         if tc["dimension"] == "performance":
-            q_str = _normalize_question(tc["question"])
             is_complex = "complex" in tc.get("pass_fail_criteria", "").lower() or \
-                         len(q_str) > 80
+                         len(tc["question"]) > 80
             verdict = judge_performance(run_out["latency_seconds"], is_complex)
         elif tc["dimension"] == "ragas":
             verdict = {"verdict": "pending", "reason": "Scored separately via ragas_eval.py"}

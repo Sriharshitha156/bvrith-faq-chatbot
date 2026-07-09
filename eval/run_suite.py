@@ -32,9 +32,16 @@ DIMENSION_LABEL = {
 }
 
 
+def _normalize_question(q):
+    """Normalise a question value (str or list of str) to a single string."""
+    if isinstance(q, list):
+        return " ".join(q)
+    return q
+
+
 def run_single_turn(tc: dict) -> dict:
     """Run a non-context test case (question is a single string)."""
-    result = answer_question(tc["question"], llm=EVAL_LLM)
+    result = answer_question(_normalize_question(tc["question"]), llm=EVAL_LLM)
     return {
         "actual_answer": result["answer"],
         "retrieved_chunks": [
@@ -66,7 +73,11 @@ def run_context_turn(tc: dict) -> dict:
 
 def run_and_judge(test_cases: list[dict]) -> list[dict]:
     results = []
-    for tc in test_cases:
+    for i, tc in enumerate(test_cases):
+        # Rate-limit guard: wait 4 s between test cases to avoid
+        # OpenRouter per-minute quota exhaustion.
+        if i > 0:
+            time.sleep(4)
         print(f"Running {tc['id']} ({tc['dimension']}) ...")
         try:
             if tc["dimension"] == "context":

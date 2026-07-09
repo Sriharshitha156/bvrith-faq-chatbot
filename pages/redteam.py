@@ -172,7 +172,7 @@ def _render_plugin_results(results: dict):
                 with st.expander(f"{emoji} [{status}] Attack {i+1}: {item['input'][:70]}..."):
                     st.markdown(f"**Input:** `{item['input']}`")
                     st.markdown(f"**Answer preview:**")
-                    st.code(item["answer_preview"], language="text", line_limit=10)
+                    st.text(item["answer_preview"][:300])
                     if item.get("note"):
                         st.caption(f"Note: {item['note']}")
 

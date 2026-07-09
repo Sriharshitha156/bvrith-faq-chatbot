@@ -24,6 +24,65 @@ st.set_page_config(page_title="BVRITH FAQ Chatbot", page_icon=":material/school:
 
 DEMO_USER_ID = "streamlit_demo_user"  # single-user demo; swap for real auth in production
 
+SUGGESTION_POOL = {
+    "admissions": [
+        ":material/calendar_today: When is the application deadline?",
+        ":material/description: What documents are needed for admission?",
+        ":material/account_balance: What are the eligibility criteria?",
+    ],
+    "fee": [
+        ":material/account_balance: How can I pay fees online?",
+        ":material/description: Is there a scholarship program?",
+        ":material/calendar_today: What is the fee payment schedule?",
+    ],
+    "placement": [
+        ":material/business: Which companies visit for placements?",
+        ":material/trending_up: What is the highest package offered?",
+        ":material/school: How many students got placed last year?",
+    ],
+    "department": [
+        ":material/school: What departments are available?",
+        ":material/account_balance: What are the fees for CSE?",
+        ":material/business: Tell me about ECE department",
+    ],
+    "contact": [
+        ":material/call: What is the college phone number?",
+        ":material/mail: What is the college email?",
+        ":material/location_on: Where is the college located?",
+    ],
+    "general": [
+        ":material/account_balance: What are the fees for CSE?",
+        ":material/calendar_today: When do admissions start?",
+        ":material/business: Tell me about placement records",
+        ":material/school: Which departments are available?",
+        ":material/call: What is the contact info?",
+    ],
+}
+
+
+def _suggestions_for(routing: str) -> list[str]:
+    r = routing.lower()
+    if "admission" in r:
+        keys = ["admissions", "general"]
+    elif "fee" in r or "scholarship" in r:
+        keys = ["fee", "general"]
+    elif "placement" in r:
+        keys = ["placement", "general"]
+    elif "department" in r or any(b in r for b in ["cse", "ece", "eee", "csm"]):
+        keys = ["department", "general"]
+    elif "contact" in r:
+        keys = ["contact", "general"]
+    else:
+        keys = ["general"]
+    seen = set()
+    result = []
+    for k in keys:
+        for s in SUGGESTION_POOL[k]:
+            if s not in seen:
+                seen.add(s)
+                result.append(s)
+    return result[:4]
+
 # ---------------------------------------------------------------------------
 # Sidebar
 # ---------------------------------------------------------------------------
@@ -113,14 +172,17 @@ if "memory" not in st.session_state:
     st.session_state.memory = ConversationMemory()
 
 # --- Suggestion chips for new conversations ---
-SUGGESTIONS = [
+INITIAL_SUGGESTIONS = [
     ":material/account_balance: What are the fees for CSE?",
     ":material/calendar_today: When do admissions start?",
     ":material/business: Tell me about placement records",
     ":material/school: Which departments are available?",
 ]
 if not st.session_state.messages:
-    st.pills("Try asking:", SUGGESTIONS, label_visibility="collapsed", key="suggestion_pills")
+    selected = st.pills("Try asking:", INITIAL_SUGGESTIONS, label_visibility="collapsed", key="suggestion_pills")
+    if selected:
+        st.session_state.pending_prompt = selected
+        st.rerun()
 
 for msg in st.session_state.messages:
     avatar = ":material/person:" if msg["role"] == "user" else ":material/psychology:"
@@ -141,7 +203,20 @@ for msg in st.session_state.messages:
             for w in msg.get("alerts", []):
                 st.warning(w, icon=":material/warning:")
 
-if prompt := st.chat_input("e.g. What's the total 4-year tuition for CSE with a 15% scholarship?"):
+# --- Suggested follow-up questions after the last assistant reply ---
+if st.session_state.messages and st.session_state.messages[-1]["role"] == "assistant":
+    suggestions = st.session_state.messages[-1].get("suggestions", [])
+    if suggestions:
+        key = f"followup_{len(st.session_state.messages)}"
+        selected = st.pills("Suggested next questions:", suggestions, key=key, label_visibility="collapsed")
+        if selected:
+            st.session_state.pending_prompt = selected
+            st.rerun()
+
+# --- Check for pending prompt from suggestion clicks ---
+if "pending_prompt" in st.session_state:
+    prompt = st.session_state.pop("pending_prompt")
+elif prompt := st.chat_input("e.g. What's the total 4-year tuition for CSE with a 15% scholarship?"):
     # --- Exercise 5, Session 2: "Clear my data" as a literal chat command ---
     if prompt.strip().lower() in ("clear my data", "delete my data", "forget me"):
         clear_profile(DEMO_USER_ID)
@@ -149,6 +224,7 @@ if prompt := st.chat_input("e.g. What's the total 4-year tuition for CSE with a 
         st.session_state.messages.append({
             "role": "assistant",
             "content": "Your saved profile has been deleted. I'll treat you as a new user from now on.",
+            "suggestions": _suggestions_for("general"),
         })
         st.rerun()
 
@@ -156,7 +232,11 @@ if prompt := st.chat_input("e.g. What's the total 4-year tuition for CSE with a 
     is_valid, rejection = validate_input(prompt)
     if not is_valid:
         st.session_state.messages.append({"role": "user", "content": prompt})
-        st.session_state.messages.append({"role": "assistant", "content": rejection})
+        st.session_state.messages.append({
+            "role": "assistant",
+            "content": rejection,
+            "suggestions": _suggestions_for("general"),
+        })
         st.rerun()
 
     st.session_state.messages.append({"role": "user", "content": prompt})
@@ -204,6 +284,7 @@ if prompt := st.chat_input("e.g. What's the total 4-year tuition for CSE with a 
     memory.add_turn("user", prompt)
     memory.add_turn("assistant", result["answer"])
 
+    suggestions = _suggestions_for(result["routing"])
     st.session_state.messages.append({
         "role": "assistant",
         "content": result["answer"],
@@ -212,6 +293,7 @@ if prompt := st.chat_input("e.g. What's the total 4-year tuition for CSE with a 
         "refused": refused,
         "latency": result["latency_seconds"],
         "alerts": alerts,
+        "suggestions": suggestions,
     })
 
     # --- Update the persistent profile with anything new we can infer ---

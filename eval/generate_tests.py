@@ -71,7 +71,7 @@ def generate_test_cases() -> list[dict]:
         raise RuntimeError("OPENROUTER_API_KEY is not set.")
 
     doc_text = load_document_text()
-    llm = get_openrouter_llm(config.TEST_GENERATOR_MODEL, temperature=0.3)
+    llm = get_openrouter_llm(config.TEST_GENERATOR_MODEL, temperature=0.3, max_tokens=4096)
 
     prompt = (
         "You are a QA engineer writing a regression test suite for a RAG chatbot.\n\n"

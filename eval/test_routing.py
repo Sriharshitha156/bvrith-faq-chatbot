@@ -95,12 +95,12 @@ if __name__ == "__main__":
     all_results["exercise_5"] = run_suite(EX5_QUERIES, "EXERCISE 5 -- full 10-query systematic test")
 
     out_path = os.path.join(os.path.dirname(__file__), "routing_results.json")
-    with open(out_path, "w") as f:
+    with open(out_path, "w", encoding="utf-8") as f:
         json.dump(all_results, f, indent=2, default=str)
     print(f"\nSaved raw results to {out_path}")
 
     md_path = os.path.join(os.path.dirname(__file__), "exercise5_routing_table.md")
-    with open(md_path, "w") as f:
+    with open(md_path, "w", encoding="utf-8") as f:
         f.write("# Exercise 5 -- 10-query routing table\n\n")
         f.write(to_markdown_table(all_results["exercise_5"]))
     print(f"Saved Exercise 5 markdown table to {md_path}")

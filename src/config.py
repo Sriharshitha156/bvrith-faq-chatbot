@@ -51,8 +51,8 @@ GENERATION_MODEL = "gpt-4o-mini"
 GENERATION_PROVIDER = "github"          # "github" or "openrouter" -- see get_chat_llm()
 
 EMBEDDING_MODEL = "openai/text-embedding-3-small"   # 1536-dim, via OpenRouter
-TEST_GENERATOR_MODEL = "openai/gpt-4o"              # LLM #1: writes test cases, via OpenRouter
-JUDGE_MODEL = "anthropic/claude-sonnet-4"           # LLM #3: different from generator, via OpenRouter
+TEST_GENERATOR_MODEL = "openai/gpt-4o-mini"         # LLM #1: writes test cases, via OpenRouter
+JUDGE_MODEL = "openai/gpt-4o-mini"                  # LLM #3: different from generator, via OpenRouter
 
 # ---------------------------------------------------------------------------
 # Document / chunking

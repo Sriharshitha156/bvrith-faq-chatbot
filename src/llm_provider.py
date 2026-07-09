@@ -30,7 +30,7 @@ def get_chat_llm(temperature: float = 0.0) -> ChatOpenAI:
     )
 
 
-def get_openrouter_llm(model: str, temperature: float = 0.0, api_key: str | None = None) -> ChatOpenAI:
+def get_openrouter_llm(model: str, temperature: float = 0.0, api_key: str | None = None, **kwargs) -> ChatOpenAI:
     """Any non-chatbot model (test generator, judge) via OpenRouter."""
     key = api_key or config.OPENROUTER_API_KEY
     if not key:
@@ -43,6 +43,7 @@ def get_openrouter_llm(model: str, temperature: float = 0.0, api_key: str | None
         openai_api_key=key,
         openai_api_base=config.OPENROUTER_BASE_URL,
         temperature=temperature,
+        **kwargs,
     )
 
 

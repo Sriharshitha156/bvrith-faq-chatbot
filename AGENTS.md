@@ -8,6 +8,7 @@ This repository contains the BVRITH College FAQ chatbot project.
 
 ## Key files
 - [app.py](app.py) for the main Streamlit interface
+- [pages/](pages/) for additional Streamlit pages (dashboard, security console)
 - [src/](src/) for core chatbot logic
 - [eval/](eval/) for offline and live evaluation tests
 - [docs/](docs/) for lab write-ups and setup notes
@@ -24,6 +25,7 @@ This repository contains the BVRITH College FAQ chatbot project.
 - `python -m eval.test_routing`
 - `python -m eval.test_logging`
 - `python -m eval.test_multiturn`
+- `python -m eval.promptfoo_redteam`
 - `streamlit run app.py`
 
 ## Environment requirements

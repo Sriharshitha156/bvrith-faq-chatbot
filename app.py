@@ -20,7 +20,7 @@ from src.profile_store import (
 from src.logging_wrapper import SESSION_LOG, session_summary
 from src.alerts import validate_input, check_alerts
 
-st.set_page_config(page_title="BVRITH FAQ Chatbot", page_icon="🎓", layout="wide")
+st.set_page_config(page_title="BVRITH FAQ Chatbot", page_icon=":material/school:", layout="wide")
 
 DEMO_USER_ID = "streamlit_demo_user"  # single-user demo; swap for real auth in production
 
@@ -28,8 +28,8 @@ DEMO_USER_ID = "streamlit_demo_user"  # single-user demo; swap for real auth in 
 # Sidebar
 # ---------------------------------------------------------------------------
 with st.sidebar:
-    st.title("🎓 BVRITH FAQ Bot")
-    st.caption("RAG + tools + memory + observability")
+    st.title(":material/school: BVRITH FAQ Bot")
+    st.caption("RAG · tools · memory · observability")
 
     if not config.GITHUB_TOKEN:
         st.error("GITHUB_TOKEN not set (needed for the GPT-4o mini chatbot). "
@@ -39,8 +39,8 @@ with st.sidebar:
         st.error("OPENROUTER_API_KEY not set (needed for embeddings). Export it and restart.")
         st.stop()
 
-    # --- Knowledge base status (Day 4, Phase 4) ---
-    st.subheader("Knowledge Base")
+    # --- Knowledge base status ---
+    st.subheader(":material/database: Knowledge base")
     with st.spinner("Loading / building index..."):
         try:
             store = build_index(force=False)
@@ -48,7 +48,7 @@ with st.sidebar:
         except Exception as e:
             st.error(f"Index build failed: {e}")
             st.stop()
-    st.success("🟢 LIVE — index loaded")
+    st.success("Index loaded", icon=":material/check_circle:")
     col1, col2 = st.columns(2)
     col1.metric("Chunks", chunk_count)
     col2.metric("Model", "GPT-4o mini")
@@ -56,10 +56,10 @@ with st.sidebar:
     top_k = st.slider("Top-K chunks", 2, 10, config.TOP_K)
     section_filter = st.selectbox("Section filter", ["All sections"] + config.SECTIONS)
 
-    st.divider()
+    st.space("small")
 
-    # --- Session stats dashboard (Day 5, Session 3, Exercise 2) ---
-    st.subheader("📊 Session Stats")
+    # --- Session stats dashboard ---
+    st.subheader(":material/query_stats: Session stats")
     stats = session_summary()
     c1, c2 = st.columns(2)
     c1.metric("Queries", stats["total_queries"])
@@ -69,30 +69,30 @@ with st.sidebar:
     c1.metric("Total cost (USD)", f"${stats['total_cost_usd']:.4f}")
     c2.metric("Total tokens", stats["total_tokens"])
 
-    st.divider()
+    st.space("small")
 
-    # --- User profile / personalization (Day 5, Session 2) ---
-    st.subheader("👤 Your Profile")
+    # --- User profile / personalization ---
+    st.subheader(":material/person: Your profile")
     if "privacy_notice_shown" not in st.session_state:
-        st.info(PRIVACY_NOTICE)
+        st.info(PRIVACY_NOTICE, icon=":material/info:")
         st.session_state.privacy_notice_shown = True
 
     profile = get_profile(DEMO_USER_ID)
     st.caption(f"Name: {profile.get('name') or '—'} · "
                f"Branch: {profile.get('branch_interest') or '—'} · "
                f"Detail: {profile.get('detail_level')}")
-    if st.button("🗑️ Clear my data"):
+    if st.button(":material/delete_forever: Clear my data"):
         clear_profile(DEMO_USER_ID)
         st.session_state.messages = []
-        st.success("Your profile has been deleted.")
+        st.success("Profile cleared", icon=":material/check:")
         st.rerun()
 
-    st.divider()
-    if st.button("🔄 Rebuild index from scratch"):
+    st.space("small")
+    if st.button(":material/refresh: Rebuild index"):
         with st.spinner("Rebuilding..."):
             build_index(force=True)
         st.rerun()
-    if st.button("🧹 Clear conversation"):
+    if st.button(":material/delete_sweep: Clear conversation"):
         st.session_state.messages = []
         st.session_state.memory = ConversationMemory()
         st.rerun()
@@ -100,11 +100,11 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 # Main chat area
 # ---------------------------------------------------------------------------
-st.header("Ask BVRITH FAQ Bot")
+st.header(":material/chat: Ask BVRITH FAQ Bot")
 st.caption(
     "Ask about admissions, fees, departments, placements, campus facilities, or contact "
     "info. Now with fee/date calculations, memory across turns, and a privacy control "
-    "(try typing \"clear my data\")."
+    '(try typing "clear my data").'
 )
 
 if "messages" not in st.session_state:
@@ -112,22 +112,34 @@ if "messages" not in st.session_state:
 if "memory" not in st.session_state:
     st.session_state.memory = ConversationMemory()
 
+# --- Suggestion chips for new conversations ---
+SUGGESTIONS = [
+    ":material/account_balance: What are the fees for CSE?",
+    ":material/calendar_today: When do admissions start?",
+    ":material/business: Tell me about placement records",
+    ":material/school: Which departments are available?",
+]
+if not st.session_state.messages:
+    st.pills("Try asking:", SUGGESTIONS, label_visibility="collapsed", key="suggestion_pills")
+
 for msg in st.session_state.messages:
-    with st.chat_message(msg["role"]):
+    avatar = ":material/person:" if msg["role"] == "user" else ":material/psychology:"
+    with st.chat_message(msg["role"], avatar=avatar):
         st.markdown(msg["content"])
         if msg["role"] == "assistant":
+            meta_cols = st.columns([1, 1, 4])
             if msg.get("routing"):
-                st.caption(f"Routing: `{msg['routing']}`")
+                meta_cols[0].badge(f"route: {msg['routing']}", color="blue")
+            if msg.get("refused"):
+                meta_cols[1].badge("not in knowledge base", color="orange")
+            if msg.get("latency") is not None:
+                meta_cols[2].markdown(f":gray[{msg['latency']:.2f}s]")
             if msg.get("citations"):
-                with st.expander("📎 Sources"):
+                with st.expander("Sources", icon=":material/article:"):
                     for c in msg["citations"]:
                         st.markdown(f"- **{c['section']}** — `{c['chunk_id']}`")
-            if msg.get("refused"):
-                st.markdown(":orange-badge[⚠️ REFUSED — not in knowledge base]")
-            if msg.get("latency") is not None:
-                st.caption(f"⏱ {msg['latency']:.2f}s")
             for w in msg.get("alerts", []):
-                st.warning(w)
+                st.warning(w, icon=":material/warning:")
 
 if prompt := st.chat_input("e.g. What's the total 4-year tuition for CSE with a 15% scholarship?"):
     # --- Exercise 5, Session 2: "Clear my data" as a literal chat command ---
@@ -148,10 +160,10 @@ if prompt := st.chat_input("e.g. What's the total 4-year tuition for CSE with a 
         st.rerun()
 
     st.session_state.messages.append({"role": "user", "content": prompt})
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar=":material/person:"):
         st.markdown(prompt)
 
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar=":material/psychology:"):
         with st.spinner("Retrieving and generating..."):
             profile = get_profile(DEMO_USER_ID)
             personalization = build_personalization_block(profile)
@@ -165,7 +177,8 @@ if prompt := st.chat_input("e.g. What's the total 4-year tuition for CSE with a 
                 personalization_block=personalization,
             )
         st.markdown(result["answer"])
-        st.caption(f"Routing: `{result['routing']}`")
+        meta_cols = st.columns([1, 1, 4])
+        meta_cols[0].badge(f"route: {result['routing']}", color="blue")
 
         citations = [
             {"section": c.metadata.get("section"), "chunk_id": c.metadata.get("chunk_id")}
@@ -173,19 +186,20 @@ if prompt := st.chat_input("e.g. What's the total 4-year tuition for CSE with a 
         ]
         refused = "don't have that information" in result["answer"].lower()
 
-        with st.expander("📎 Sources"):
+        if refused:
+            meta_cols[1].badge("not in knowledge base", color="orange")
+        meta_cols[2].markdown(f":gray[{result['latency_seconds']:.2f}s]")
+
+        with st.expander("Sources", icon=":material/article:"):
             for c in citations:
                 st.markdown(f"- **{c['section']}** — `{c['chunk_id']}`")
-        if refused:
-            st.markdown(":orange-badge[⚠️ REFUSED — not in knowledge base]")
-        st.caption(f"⏱ {result['latency_seconds']:.2f}s")
 
         # --- Day 5, Session 3, Exercise 3: threshold alerts ---
         alerts = []
         if result.get("log_entry"):
             alerts = check_alerts(result["log_entry"], SESSION_LOG)
             for w in alerts:
-                st.warning(w)
+                st.warning(w, icon=":material/warning:")
 
     memory.add_turn("user", prompt)
     memory.add_turn("assistant", result["answer"])

@@ -61,7 +61,10 @@ def run_context_turn(tc: dict) -> dict:
 
 def run_and_judge(test_cases: list[dict]) -> list[dict]:
     results = []
-    for tc in test_cases:
+    for i, tc in enumerate(test_cases):
+        # Stay under GitHub Models rate limit (~10 req/min)
+        if i > 0:
+            time.sleep(6)
         print(f"Running {tc['id']} ({tc['dimension']}) ...")
         try:
             if tc["dimension"] == "context":
@@ -77,8 +80,9 @@ def run_and_judge(test_cases: list[dict]) -> list[dict]:
         record = {**tc, **run_out}
 
         if tc["dimension"] == "performance":
+            q_str = tc["question"] if isinstance(tc["question"], str) else " ".join(tc["question"])
             is_complex = "complex" in tc.get("pass_fail_criteria", "").lower() or \
-                         len(tc["question"]) > 80
+                         len(q_str) > 80
             verdict = judge_performance(run_out["latency_seconds"], is_complex)
         elif tc["dimension"] == "ragas":
             verdict = {"verdict": "pending", "reason": "Scored separately via ragas_eval.py"}

@@ -272,29 +272,6 @@ if report.get("ragas_scores"):
     st.bar_chart(ragas_chart)
 
 # ---------------------------------------------------------------------------
-# Latency distribution
-# ---------------------------------------------------------------------------
-st.divider()
-st.subheader("📊 Latency Distribution")
-if latencies:
-    buckets = {"0-2s": 0, "2-4s": 0, "4-6s": 0, "6-8s": 0, "8-10s": 0, "10s+": 0}
-    for l in latencies:
-        if l < 2:
-            buckets["0-2s"] += 1
-        elif l < 4:
-            buckets["2-4s"] += 1
-        elif l < 6:
-            buckets["4-6s"] += 1
-        elif l < 8:
-            buckets["6-8s"] += 1
-        elif l < 10:
-            buckets["8-10s"] += 1
-        else:
-            buckets["10s+"] += 1
-    st.caption("How many test cases fell into each latency bucket")
-    st.bar_chart(buckets)
-
-# ---------------------------------------------------------------------------
 # All test case drill-down
 # ---------------------------------------------------------------------------
 st.divider()

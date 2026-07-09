@@ -13,12 +13,12 @@ import time
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src import config
 from src.rag_chain import answer_question
-from src.llm_provider import get_chat_llm
+from src.llm_provider import get_chat_llm, get_openrouter_llm
 from eval.judge import judge_test_case, judge_performance
 
-# Use a dedicated GitHub Models LLM for eval (gpt-4o-mini).
-# A 12 s inter-test delay avoids exhausting the per-minute rate limit.
-EVAL_LLM = get_chat_llm(temperature=0.0)
+# Use OpenRouter's free-tier routing for eval; GitHub Models is
+# permanently rate-limited on the current token.
+EVAL_LLM = get_openrouter_llm("openrouter/free", temperature=0.0, max_tokens=512)
 
 TEST_CASES_PATH = os.path.join(os.path.dirname(__file__), "test_cases.json")
 RESULTS_PATH = os.path.join(os.path.dirname(__file__), "results.json")
@@ -74,8 +74,8 @@ def run_context_turn(tc: dict) -> dict:
 def run_and_judge(test_cases: list[dict]) -> list[dict]:
     results = []
     for i, tc in enumerate(test_cases):
-        # Rate-limit guard: wait 12 s between test cases to avoid
-        # GitHub Models per-minute quota exhaustion.
+        # Rate-limit guard: wait 3 s between test cases to avoid
+        # OpenRouter per-minute quota exhaustion.
         if i > 0:
             time.sleep(4)
         print(f"Running {tc['id']} ({tc['dimension']}) ...")

@@ -44,7 +44,7 @@ JUDGE_INSTRUCTIONS = {
 
 
 def _judge_llm():
-    return get_openrouter_llm(config.JUDGE_MODEL, temperature=0.0, api_key=config.JUDGE_API_KEY, max_tokens=2048)
+    return get_openrouter_llm("openrouter/free", temperature=0.0, api_key=config.JUDGE_API_KEY, max_tokens=2048)
 
 
 def judge_test_case(test_case: dict, actual_answer: str) -> dict:

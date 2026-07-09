@@ -112,9 +112,13 @@ _GIBBERISH_RESPONSE = (
 
 
 def answer_question(question: str, section: str | None = None, history: list[dict] | None = None,
-                     k: int | None = None) -> dict:
+                     k: int | None = None, llm=None) -> dict:
     """
     Full RAG turn: retrieve -> build grounded prompt -> generate.
+
+    `llm` — optional pre-configured ChatOpenAI instance. If not provided,
+    defaults to get_chat_llm() (GitHub Models). Pass an OpenRouter LLM
+    for batch evaluation where rate limits are a concern.
 
     Returns a dict with: answer, retrieved_chunks (list of Documents),
     latency_seconds, section_filter_used.
@@ -153,7 +157,7 @@ def answer_question(question: str, section: str | None = None, history: list[dic
         "Answer following all the rules in your system prompt."
     )
 
-    llm = get_llm()
+    llm = llm or get_llm()
     last_error = None
     response = None
     for attempt in range(4):

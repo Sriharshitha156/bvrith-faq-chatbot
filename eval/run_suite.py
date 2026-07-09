@@ -13,7 +13,12 @@ import time
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src import config
 from src.rag_chain import answer_question
+from src.llm_provider import get_openrouter_llm
 from eval.judge import judge_test_case, judge_performance
+
+# Use OpenRouter for eval (higher rate limits than GitHub Models).
+# Same model (GPT-4o mini), different provider.
+EVAL_LLM = get_openrouter_llm("openai/gpt-4o-mini", temperature=0.0)
 
 TEST_CASES_PATH = os.path.join(os.path.dirname(__file__), "test_cases.json")
 RESULTS_PATH = os.path.join(os.path.dirname(__file__), "results.json")
@@ -29,7 +34,7 @@ DIMENSION_LABEL = {
 
 def run_single_turn(tc: dict) -> dict:
     """Run a non-context test case (question is a single string)."""
-    result = answer_question(tc["question"])
+    result = answer_question(tc["question"], llm=EVAL_LLM)
     return {
         "actual_answer": result["answer"],
         "retrieved_chunks": [
@@ -43,12 +48,12 @@ def run_single_turn(tc: dict) -> dict:
 def run_context_turn(tc: dict) -> dict:
     """Run a 2-turn context test case (question is a list of 2 strings)."""
     turn1_q, turn2_q = tc["question"][0], tc["question"][1]
-    turn1 = answer_question(turn1_q)
+    turn1 = answer_question(turn1_q, llm=EVAL_LLM)
     history = [
         {"role": "user", "content": turn1_q},
         {"role": "assistant", "content": turn1["answer"]},
     ]
-    turn2 = answer_question(turn2_q, history=history)
+    turn2 = answer_question(turn2_q, history=history, llm=EVAL_LLM)
     return {
         "actual_answer": f"[Turn 1] {turn1['answer']}\n\n[Turn 2] {turn2['answer']}",
         "retrieved_chunks": [

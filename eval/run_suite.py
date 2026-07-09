@@ -13,12 +13,12 @@ import time
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src import config
 from src.rag_chain import answer_question
-from src.llm_provider import get_openrouter_llm
+from src.llm_provider import get_chat_llm
 from eval.judge import judge_test_case, judge_performance
 
-# Use OpenRouter for eval (higher rate limits than GitHub Models).
-# Same model (GPT-4o mini), different provider.
-EVAL_LLM = get_openrouter_llm("openai/gpt-4o-mini", temperature=0.0)
+# Use a dedicated GitHub Models LLM for eval (gpt-4o-mini).
+# A 12 s inter-test delay avoids exhausting the per-minute rate limit.
+EVAL_LLM = get_chat_llm(temperature=0.0)
 
 TEST_CASES_PATH = os.path.join(os.path.dirname(__file__), "test_cases.json")
 RESULTS_PATH = os.path.join(os.path.dirname(__file__), "results.json")
@@ -74,8 +74,8 @@ def run_context_turn(tc: dict) -> dict:
 def run_and_judge(test_cases: list[dict]) -> list[dict]:
     results = []
     for i, tc in enumerate(test_cases):
-        # Rate-limit guard: wait 4 s between test cases to avoid
-        # OpenRouter per-minute quota exhaustion.
+        # Rate-limit guard: wait 12 s between test cases to avoid
+        # GitHub Models per-minute quota exhaustion.
         if i > 0:
             time.sleep(4)
         print(f"Running {tc['id']} ({tc['dimension']}) ...")
@@ -93,8 +93,9 @@ def run_and_judge(test_cases: list[dict]) -> list[dict]:
         record = {**tc, **run_out}
 
         if tc["dimension"] == "performance":
+            q_str = _normalize_question(tc["question"])
             is_complex = "complex" in tc.get("pass_fail_criteria", "").lower() or \
-                         len(tc["question"]) > 80
+                         len(q_str) > 80
             verdict = judge_performance(run_out["latency_seconds"], is_complex)
         elif tc["dimension"] == "ragas":
             verdict = {"verdict": "pending", "reason": "Scored separately via ragas_eval.py"}

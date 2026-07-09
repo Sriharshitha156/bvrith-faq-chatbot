@@ -13,7 +13,7 @@ import time
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src import config
 from src.rag_chain import answer_question
-from src.llm_provider import get_chat_llm, get_openrouter_llm
+from src.llm_provider import get_openrouter_llm
 from eval.judge import judge_test_case, judge_performance
 
 # Use OpenRouter's free-tier routing for eval; GitHub Models is
@@ -74,10 +74,6 @@ def run_context_turn(tc: dict) -> dict:
 def run_and_judge(test_cases: list[dict]) -> list[dict]:
     results = []
     for i, tc in enumerate(test_cases):
-        # Rate-limit guard: wait 3 s between test cases to avoid
-        # OpenRouter per-minute quota exhaustion.
-        if i > 0:
-            time.sleep(4)
         print(f"Running {tc['id']} ({tc['dimension']}) ...")
         try:
             if tc["dimension"] == "context":

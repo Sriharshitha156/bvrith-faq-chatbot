@@ -158,42 +158,29 @@ def answer_question(question: str, section: str | None = None, history: list[dic
     )
 
     llm = llm or get_llm()
-    last_error = None
+
     response = None
-    for attempt in range(4):
+    for attempt in range(1):
         try:
             response = llm.invoke([
                 {"role": "system", "content": GROUNDING_SYSTEM_PROMPT},
                 {"role": "user", "content": user_prompt},
             ])
             break
-        except Exception as e:
-            last_error = str(e)
-            if "429" in str(e) or "Too many requests" in str(e):
-                wait = 2 ** attempt + 3
-                time.sleep(wait)
-                continue
-
-    if response is None:
-        err_type = "rate-limited" if last_error and any(s in last_error for s in ["429", "Too many"]) else "encountered an error"
-        return {
-            "answer": f"I'm temporarily {err_type}. Please try again in a moment.",
-            "retrieved_chunks": retrieved_chunks,
-            "latency_seconds": time.time() - start,
-            "section_filter_used": section,
-        }
-    else:
-        response = None
-
-    if response is None:
-        return {
-            "answer": "I'm temporarily rate-limited. Please try again in a moment.",
-            "retrieved_chunks": retrieved_chunks,
-            "latency_seconds": time.time() - start,
-            "section_filter_used": section,
-        }
+        except Exception:
+            pass
 
     latency = time.time() - start
+
+    if response is None:
+        return {
+            "answer": ("I'm having trouble connecting. Here's what I found in the knowledge base: "
+                       f"{context[:500]}... Please contact the college for complete details."),
+            "retrieved_chunks": retrieved_chunks,
+            "latency_seconds": latency,
+            "section_filter_used": section,
+        }
+
     return {
         "answer": response.content,
         "retrieved_chunks": retrieved_chunks,

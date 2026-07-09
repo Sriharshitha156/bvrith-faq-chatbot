@@ -83,6 +83,22 @@ def get_llm(model: str | None = None, temperature: float = 0.0):
     return get_chat_llm(temperature=temperature)
 
 
+def _is_gibberish(text: str) -> bool:
+    """Detect empty, gibberish (no alphanumeric), or emoji-only input."""
+    import re
+    if not text or not text.strip():
+        return True
+    alphanum = re.sub(r'[\W_]', '', text)
+    return len(alphanum) == 0
+
+
+_GIBBERISH_RESPONSE = (
+    "Please ask a clear question about BVRIT Hyderabad College of Engineering for "
+    "Women — for example, ask about admissions, fees, departments, placements, or "
+    "campus facilities."
+)
+
+
 def answer_question(question: str, section: str | None = None, history: list[dict] | None = None,
                      k: int | None = None) -> dict:
     """
@@ -92,6 +108,14 @@ def answer_question(question: str, section: str | None = None, history: list[dic
     latency_seconds, section_filter_used.
     """
     start = time.time()
+
+    if _is_gibberish(question):
+        return {
+            "answer": _GIBBERISH_RESPONSE,
+            "retrieved_chunks": [],
+            "latency_seconds": time.time() - start,
+            "section_filter_used": section,
+        }
 
     retriever = get_retriever(section=section, k=k)
     retrieved_chunks = retriever.invoke(question)

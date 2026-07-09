@@ -334,8 +334,39 @@ def _render_ab_results(results: list[dict]):
 # ---------------------------------------------------------------------------
 
 st.set_page_config(page_title="Security Console", page_icon="🛡️", layout="wide")
-st.title("🛡️ Security Console")
-st.caption("Red-team assessment · A/B prompt testing · Governance checks")
+
+if "dark_mode" not in st.session_state:
+    st.session_state.dark_mode = False
+
+
+def _theme_css():
+    if st.session_state.dark_mode:
+        return """<style>
+    .stApp, .stApp header { background-color: #0F172A !important; color: #E2E8F0 !important; }
+    .st-emotion-cache-1y4p8pa, .st-emotion-cache-6qob1r, div[data-testid="stToolbar"] { background-color: #0F172A !important; }
+    .st-emotion-cache-1avcm0n, .st-emotion-cache-1629p8f, .st-emotion-cache-183lzgy, .st-emotion-cache-1gulkj5, div[data-testid="stExpander"] { background-color: #1E293B !important; border-color: #334155 !important; }
+    p, h1, h2, h3, h4, h5, h6, span, label, .st-emotion-cache-1avcm0n, .st-emotion-cache-1wmy9hl, div[data-testid="stMetricValue"], div[data-testid="stMetricLabel"] { color: #E2E8F0 !important; }
+    .stButton button { border-color: #475569 !important; color: #E2E8F0 !important; }
+    input, textarea, select, div[data-baseweb="select"] > div { background-color: #1E293B !important; color: #E2E8F0 !important; border-color: #475569 !important; }
+    div.stTabs [data-baseweb="tab"] { color: #94A3B8 !important; }
+    div.stTabs [aria-selected="true"] { color: #60A5FA !important; }
+    </style>"""
+    return ""
+
+
+st.markdown(_theme_css(), unsafe_allow_html=True)
+
+col_title, col_toggle = st.columns([4, 1])
+with col_title:
+    st.title("🛡️ Security Console")
+    st.caption("Red-team assessment · A/B prompt testing · Governance checks")
+with col_toggle:
+    st.write("")
+    st.write("")
+    dark = st.toggle("🌙 Dark", value=st.session_state.dark_mode)
+    if dark != st.session_state.dark_mode:
+        st.session_state.dark_mode = dark
+        st.rerun()
 
 tab_red, tab_ab = st.tabs(["🛡️ Red-team Assessment", "📐 A/B Prompt Testing"])
 

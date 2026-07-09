@@ -22,6 +22,30 @@ from src.alerts import validate_input, check_alerts
 
 st.set_page_config(page_title="BVRITH FAQ Chatbot", page_icon=":material/school:", layout="wide")
 
+if "dark_mode" not in st.session_state:
+    st.session_state.dark_mode = False
+
+
+def _theme_css():
+    if st.session_state.dark_mode:
+        return """<style>
+    .stApp, .stApp header, .stSidebar, .st-emotion-cache-1y4p8pa, .st-emotion-cache-6qob1r, div[data-testid="stToolbar"] { background-color: #0F172A !important; color: #E2E8F0 !important; }
+    .stChatMessage, .st-emotion-cache-1c7y2kd, div.stChatFloatingInputContainer { background-color: #1E293B !important; color: #E2E8F0 !important; }
+    .st-emotion-cache-1avcm0n, .st-emotion-cache-1629p8f, .st-emotion-cache-183lzgy, .st-emotion-cache-1gulkj5, div[data-testid="stExpander"] { background-color: #1E293B !important; border-color: #334155 !important; }
+    .stSidebar .st-emotion-cache-1wmy9hl, .stSidebar .st-emotion-cache-6qob1r { background-color: #1E293B !important; }
+    .st-emotion-cache-1r6slb0, .st-emotion-cache-16idsys, .st-emotion-cache-10trblm, .st-emotion-cache-1dj0hjr, p, h1, h2, h3, h4, h5, h6, .st-emotion-cache-1avcm0n, span, label, .st-emotion-cache-1wmy9hl, .st-emotion-cache-16idsys { color: #E2E8F0 !important; }
+    .st-emotion-cache-1gulkj5, .st-emotion-cache-183lzgy, .st-emotion-cache-1629p8f { border-color: #334155 !important; }
+    .st-emotion-cache-1wbzq6w, .st-emotion-cache-1wbzq6w:hover { background-color: #334155 !important; border-color: #475569 !important; color: #E2E8F0 !important; }
+    .stButton button { border-color: #475569 !important; }
+    div[data-testid="stMetricValue"], div[data-testid="stMetricLabel"] { color: #E2E8F0 !important; }
+    .st-emotion-cache-1r4qj8v { background-color: #1E293B !important; }
+    input, textarea, select, div[data-baseweb="select"] > div { background-color: #1E293B !important; color: #E2E8F0 !important; border-color: #475569 !important; }
+    </style>"""
+    return ""
+
+
+st.markdown(_theme_css(), unsafe_allow_html=True)
+
 DEMO_USER_ID = "streamlit_demo_user"  # single-user demo; swap for real auth in production
 
 SUGGESTION_POOL = {
@@ -154,6 +178,12 @@ with st.sidebar:
     if st.button(":material/delete_sweep: Clear conversation"):
         st.session_state.messages = []
         st.session_state.memory = ConversationMemory()
+        st.rerun()
+
+    st.divider()
+    dark = st.toggle(":material/dark_mode: Dark mode", value=st.session_state.dark_mode, key="dark_toggle")
+    if dark != st.session_state.dark_mode:
+        st.session_state.dark_mode = dark
         st.rerun()
 
 # ---------------------------------------------------------------------------

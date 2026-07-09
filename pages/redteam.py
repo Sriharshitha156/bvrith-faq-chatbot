@@ -343,23 +343,33 @@ def _theme_css():
     if st.session_state.dark_mode:
         return """<style>
     .stApp, .stApp header { background-color: #0F172A !important; color: #E2E8F0 !important; }
-    .st-emotion-cache-1y4p8pa, .st-emotion-cache-6qob1r, div[data-testid="stToolbar"] { background-color: #0F172A !important; }
-    .st-emotion-cache-1avcm0n, .st-emotion-cache-1629p8f, .st-emotion-cache-183lzgy, .st-emotion-cache-1gulkj5, div[data-testid="stExpander"] { background-color: #1E293B !important; border-color: #334155 !important; }
-    p, h1, h2, h3, h4, h5, h6, span, label, .st-emotion-cache-1avcm0n, .st-emotion-cache-1wmy9hl, div[data-testid="stMetricValue"], div[data-testid="stMetricLabel"] { color: #E2E8F0 !important; }
+    p, h1, h2, h3, h4, h5, h6, span, label, div[data-testid="stMetricValue"], div[data-testid="stMetricLabel"] { color: #E2E8F0 !important; }
     .stButton button { border-color: #475569 !important; color: #E2E8F0 !important; }
     input, textarea, select, div[data-baseweb="select"] > div { background-color: #1E293B !important; color: #E2E8F0 !important; border-color: #475569 !important; }
     div.stTabs [data-baseweb="tab"] { color: #94A3B8 !important; }
     div.stTabs [aria-selected="true"] { color: #60A5FA !important; }
+    div[data-testid="stExpander"] { background-color: #1E293B !important; border-color: #334155 !important; }
     </style>"""
-    return ""
+    return """<style>
+    .stApp { background: #F8FAFC; }
+    .gradient-header { background: linear-gradient(135deg, #1E3A5F, #3B82F6); padding: 1.25rem 1.5rem; border-radius: 0.75rem; color: white; margin-bottom: 1rem; }
+    .gradient-header h1 { margin: 0; font-size: 1.5rem; color: white !important; }
+    .gradient-header p { margin: 0.15rem 0 0; opacity: 0.85; font-size: 0.85rem; color: white !important; }
+    div[data-testid="stExpander"] { border-radius: 0.5rem !important; box-shadow: 0 1px 3px rgba(0,0,0,0.06) !important; }
+    .stButton button { border-radius: 0.5rem !important; }
+    </style>"""
 
 
 st.markdown(_theme_css(), unsafe_allow_html=True)
 
 col_title, col_toggle = st.columns([4, 1])
 with col_title:
-    st.title("🛡️ Security Console")
-    st.caption("Red-team assessment · A/B prompt testing · Governance checks")
+    st.markdown("""
+    <div class="gradient-header">
+        <h1>🛡️ Security Console</h1>
+        <p>Red-team assessment · A/B prompt testing · Governance checks</p>
+    </div>
+    """, unsafe_allow_html=True)
 with col_toggle:
     st.write("")
     st.write("")
